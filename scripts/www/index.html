@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mon Planning Quotidien</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+  body {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh; 
+    padding: 10px; /* تقليل الحواف للهاتف */
+    display: flex; justify-content: center; align-items: flex-start;
+  }
+  .container {
+    background: #fff; border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    padding: 20px; width: 100%; max-width: 750px; margin-top: 10px;
+  }
+  h1 { text-align: center; color: #4a3f8f; margin-bottom: 15px; font-size: 22px; }
+
+  /* شريط التنقل بالتاريخ */
+  .date-nav {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #f0f2ff; border-radius: 10px; padding: 10px; margin-bottom: 12px;
+  }
+  .date-nav button {
+    background: #667eea; color: #fff; border: none;
+    width: 38px; height: 38px; border-radius: 50%;
+    font-size: 20px; cursor: pointer; transition: 0.3s;
+    display: flex; justify-content: center; align-items: center;
+  }
+  .date-nav button:hover { background: #5a6fd6; }
+  .date-nav .date-text { font-weight: bold; color: #4a3f8f; text-align: center; flex: 1; font-size: 14px; padding: 0 5px;}
+  .date-nav .date-text small { display: block; color: #888; font-weight: normal; font-size: 11px; margin-top: 3px; }
+
+  /* شريط اختيار التاريخ */
+  .date-picker-bar {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+    background: #fff8e1; border: 1px solid #ffe082; border-radius: 10px; padding: 10px;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .date-picker-bar label { font-size: 13px; color: #8d6e00; font-weight: bold; }
+  .date-picker-bar input[type="date"] {
+    padding: 8px; border: 2px solid #ffe082; border-radius: 8px;
+    font-size: 14px; background: #fff; cursor: pointer; flex: 1; min-width: 130px;
+  }
+  .btn-today {
+    padding: 8px 15px; background: #f39c12; color: #fff;
+    border: none; border-radius: 8px; cursor: pointer; font-weight: bold;
+    font-size: 13px; transition: 0.3s; width: 100%;
+  }
+  .btn-today:hover { background: #e67e22; }
+
+  /* حقول الإدخال */
+  .input-area { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
+  .input-area input[type="text"] {
+    flex: 1 1 100%; padding: 12px; /* العرض الكامل في الهاتف */
+    border: 2px solid #ddd; border-radius: 10px; font-size: 15px;
+  }
+  .input-area input[type="time"] {
+    flex: 1 1 30%; padding: 11px 8px; border: 2px solid #ddd; border-radius: 10px;
+    font-size: 14px; background: #fff;
+  }
+  .input-area select {
+    flex: 1 1 30%; padding: 12px 8px; border: 2px solid #ddd; border-radius: 10px;
+    font-size: 14px; background: #fff; cursor: pointer;
+  }
+  .input-area button {
+    flex: 1 1 30%; padding: 12px; background: #667eea; color: #fff;
+    border: none; border-radius: 10px; font-size: 15px;
+    cursor: pointer; font-weight: bold;
+  }
+  .input-area input:focus, .input-area select:focus {
+    outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.2);
+  }
+
+  /* الفلاتر */
+  .filters { display: flex; gap: 6px; margin-bottom: 15px; flex-wrap: wrap; justify-content: center; }
+  .filters button {
+    padding: 8px 14px; border: 2px solid #ddd; background: #fff;
+    border-radius: 20px; cursor: pointer; font-size: 13px; transition: 0.3s; flex: 1;
+  }
+  .filters button.active { background: #667eea; color: #fff; border-color: #667eea; }
+
+  /* قائمة الأنشطة */
+  ul { list-style: none; }
+  li {
+    display: flex; align-items: center; gap: 8px; padding: 12px 10px;
+    background: #f8f9fc; border-radius: 10px; margin-bottom: 10px;
+    border-left: 4px solid #667eea; transition: 0.3s;
+    flex-wrap: wrap; /* للسماح بالعناصر بالنزول لسطر جديد إذا ضاقت الشاشة */
+  }
+  li.done { border-left-color: #2ecc71; opacity: 0.65; }
+  li.done .task-text { text-decoration: line-through; color: #999; }
+
+  .time-badge {
+    background: #e8ecff; color: #4a3f8f;
+    font-size: 12px; font-weight: bold; padding: 4px 8px; border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .time-badge.no-time { background: #f0f0f0; color: #aaa; font-weight: normal; font-style: italic; }
+  
+  .task-text { flex: 1; font-size: 15px; word-break: break-word; min-width: 100px; }
+  
+  .priority {
+    font-size: 11px; padding: 4px 8px; border-radius: 8px;
+    font-weight: bold; display: inline-flex; align-items: center;
+  }
+  .priority.high { background: #ffe0e0; color: #c0392b; }
+  .priority.medium { background: #fff3cd; color: #d35400; }
+  .priority.low { background: #d4f5e2; color: #27ae60; }
+  
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  .dot.high { background-color: #e74c3c; }
+  .dot.medium { background-color: #f39c12; }
+  .dot.low { background-color: #27ae60; }
+
+  li input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; accent-color: #667eea; flex-shrink: 0;}
+  
+  .delete-btn {
+    background: none; border: none; color: #e74c3c;
+    font-size: 18px; cursor: pointer; padding: 5px; transition: 0.2s;
+    flex-shrink: 0;
+  }
+
+  /* الإحصائيات */
+  .stats { text-align: center; margin-top: 15px; color: #666; font-size: 13px; padding-top: 10px; border-top: 1px solid #eee; }
+  .empty { text-align: center; color: #aaa; padding: 20px; font-size: 14px; }
+
+  /* الأزرار السفلية */
+  .toolbar { display: flex; gap: 8px; justify-content: center; margin-top: 15px; flex-wrap: wrap; padding-top: 15px; border-top: 1px solid #eee; }
+  .toolbar button { padding: 10px 12px; border: none; border-radius: 8px; font-size: 12px; cursor: pointer; font-weight: bold; flex: 1 1 45%; }
+  .btn-export { background: #2ecc71; color: #fff; }
+  .btn-import { background: #3498db; color: #fff; }
+  .btn-clear { background: #e74c3c; color: #fff; flex: 1 1 100% !important; }
+
+  /* أيام الأسبوع السريعة */
+  .section-title { font-size: 12px; color: #888; margin: 15px 0 8px; font-weight: bold; text-align: center; }
+  .days-list { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .day-chip {
+    padding: 6px 10px; background: #f0f2ff; border-radius: 20px;
+    font-size: 11px; cursor: pointer; transition: 0.3s; color: #4a3f8f; border: 1px solid #dde1ff;
+  }
+  .day-chip.active { background: #667eea; color: #fff; border-color: #667eea; }
+
+  /* قسم الأنشطة المستقبلية */
+  .future-section { margin-top: 20px; padding-top: 15px; border-top: 2px dashed #ffe082; }
+  .future-title { color: #8d6e00; font-size: 15px; font-weight: bold; margin-bottom: 10px; display: flex; align-items: center; gap: 5px; justify-content: center;}
+  .future-title .badge-count { background: #f39c12; color: #fff; border-radius: 12px; padding: 2px 8px; font-size: 12px; }
+  .future-day-group { margin-bottom: 12px; background: #fffdf5; border: 1px solid #ffe082; border-radius: 10px; padding: 10px; }
+  .future-day-header { font-weight: bold; color: #8d6e00; font-size: 13px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px; }
+  .future-day-header .goto-btn { background: #f39c12; color: #fff; border: none; border-radius: 6px; padding: 4px 10px; font-size: 11px; cursor: pointer; }
+  .future-task { display: flex; align-items: center; gap: 8px; padding: 6px; background: #fff; border-radius: 6px; margin-bottom: 6px; font-size: 13px; border-left: 3px solid #f39c12; flex-wrap: wrap;}
+  .future-task .ft-time { font-weight: bold; color: #8d6e00; font-size: 12px; }
+  .future-task .ft-text { flex: 1; word-break: break-word; }
+  .future-task .ft-prio { font-size: 10px; padding: 2px 6px; border-radius: 6px; font-weight: bold; display: inline-flex; align-items: center; }
+  .future-task .ft-prio.high { background: #ffe0e0; color: #c0392b; }
+  .future-task .ft-prio.medium { background: #fff3cd; color: #d35400; }
+  .future-task .ft-prio.low { background: #d4f5e2; color: #27ae60; }
+  .future-empty { text-align: center; color: #aaa; padding: 15px; background: #fafafa; border-radius: 8px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📋 Mon Planning Quotidien</h1>
+
+  <!-- التنقل بالتاريخ -->
+  <div class="date-nav">
+    <button onclick="changeDay(-1)">‹</button>
+    <div class="date-text">
+      <span id="dateLabel"></span>
+      <small id="dateSub"></small>
+    </div>
+    <button onclick="changeDay(1)">›</button>
+  </div>
+
+  <!-- اختيار تاريخ محدد -->
+  <div class="date-picker-bar">
+    <label for="datePicker">📅 Choisir :</label>
+    <input type="date" id="datePicker" onchange="onDatePicked(this.value)">
+    <button class="btn-today" onclick="goToday()">📌 Aujourd'hui</button>
+  </div>
+
+  <!-- إضافة نشاط -->
+  <div class="input-area">
+    <input type="text" id="taskInput" placeholder="Ajouter une activité..." maxlength="100">
+    <input type="time" id="timeInput" title="Heure">
+    <select id="prioritySelect">
+      <option value="high">● Élevée</option>
+      <option value="medium" selected>◐ Moyenne</option>
+      <option value="low">○ Faible</option>
+    </select>
+    <button onclick="addTask()">Ajouter</button>
+  </div>
+
+  <!-- الفلاتر -->
+  <div class="filters">
+    <button class="active" data-filter="all" onclick="setFilter('all', this)">Tout</button>
+    <button data-filter="active" onclick="setFilter('active', this)">En cours</button>
+    <button data-filter="done" onclick="setFilter('done', this)">Terminées</button>
+  </div>
+
+  <ul id="taskList"></ul>
+  <div class="stats" id="stats"></div>
+
+  <!-- الأنشطة المستقبلية -->
+  <div class="future-section">
+    <div class="future-title">
+      🔮 Activités à venir <span class="badge-count" id="futureCount">0</span>
+    </div>
+    <div id="futureList"></div>
+  </div>
+
+  <!-- أزرار التحكم -->
+  <div class="toolbar">
+    <button class="btn-export" onclick="exportData()">⬇️ Exporter</button>
+    <button class="btn-import" onclick="document.getElementById('importFile').click()">⬆️ Importer</button>
+    <button class="btn-clear" onclick="clearAll()">🗑️ Tout supprimer</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+
+  <!-- أيام سريعة -->
+  <div class="section-title">📅 Jours rapides :</div>
+  <div class="days-list" id="daysList"></div>
+</div>
+
+<script>
+  let allData = {};
+  let currentDate = getTodayKey();
+  let currentFilter = 'all';
+
+  function getTodayKey() { return new Date().toISOString().split('T')[0]; }
+  function getDateKey(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function loadData() {
+    const raw = localStorage.getItem('dailyTasksByDate');
+    if (raw) { try { allData = JSON.parse(raw); } catch(e) { allData = {}; } }
+    if (!allData[currentDate]) allData[currentDate] = [];
+  }
+
+  function saveData() { localStorage.setItem('dailyTasksByDate', JSON.stringify(allData)); }
+  function syncDatePicker() { document.getElementById('datePicker').value = currentDate; }
+
+  function onDatePicked(value) {
+    if (!value) return;
+    currentDate = value;
+    if (!allData[currentDate]) allData[currentDate] = [];
+    render();
+  }
+
+  function goToday() {
+    currentDate = getTodayKey();
+    if (!allData[currentDate]) allData[currentDate] = [];
+    render();
+  }
+
+  function renderDate() {
+    const d = new Date(currentDate + 'T00:00:00');
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    const label = d.toLocaleDateString('fr-FR', options);
+    const today = getTodayKey();
+    const isToday = currentDate === today;
+    const isFuture = currentDate > today;
+    const isPast = currentDate < today;
+
+    let prefix = isToday ? "Aujourd'hui - " : (isFuture ? '🔮 À venir - ' : '📜 Passé - ');
+    document.getElementById('dateLabel').textContent = prefix + label;
+
+    let sub = isToday ? "⭐ Activités d'aujourd'hui" : (isFuture ? "Activités planifiées" : "Historique");
+    document.getElementById('dateSub').textContent = sub;
+    syncDatePicker();
+  }
+
+  function changeDay(offset) {
+    const d = new Date(currentDate + 'T00:00:00');
+    d.setDate(d.getDate() + offset);
+    currentDate = getDateKey(d);
+    if (!allData[currentDate]) allData[currentDate] = [];
+    render();
+  }
+
+  function addTask() {
+    const input = document.getElementById('taskInput');
+    const timeInput = document.getElementById('timeInput');
+    const priority = document.getElementById('prioritySelect').value;
+    const text = input.value.trim();
+    const time = timeInput.value;
+
+    if (!text) { input.focus(); return; }
+
+    if (!allData[currentDate]) allData[currentDate] = [];
+    allData[currentDate].push({ id: Date.now(), text: text, time: time || null, priority: priority, done: false });
+    input.value = ''; timeInput.value = ''; input.focus();
+    saveData(); render();
+  }
+
+  document.getElementById('taskInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') addTask();
+  });
+
+  function toggleTask(id) {
+    const task = (allData[currentDate] || []).find(t => t.id === id);
+    if (task) { task.done = !task.done; saveData(); render(); }
+  }
+
+  function deleteTask(id) {
+    if (!confirm('Voulez-vous supprimer cette activité ?')) return;
+    allData[currentDate] = (allData[currentDate] || []).filter(t => t.id !== id);
+    saveData(); render();
+  }
+
+  function clearAll() {
+    if (!allData[currentDate] || allData[currentDate].length === 0) { alert("Aucune activité à supprimer."); return; }
+    if (!confirm('Supprimer toutes les activités de ce jour ?')) return;
+    allData[currentDate] = []; saveData(); render();
+  }
+
+  function setFilter(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.filters button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  }
+
+  function sortByTime(tasks) {
+    return [...tasks].sort((a, b) => {
+      if (!a.time && !b.time) return 0;
+      if (!a.time) return 1;
+      if (!b.time) return -1;
+      return a.time.localeCompare(b.time);
+    });
+  }
+
+  function render() {
+    renderDate(); renderList(); renderStats(); renderFuture(); renderDaysList();
+  }
+
+  function renderList() {
+    const list = document.getElementById('taskList');
+    list.innerHTML = '';
+    let tasks = allData[currentDate] || [];
+
+    if (currentFilter === 'active') tasks = tasks.filter(t => !t.done);
+    if (currentFilter === 'done') tasks = tasks.filter(t => t.done);
+    tasks = sortByTime(tasks);
+
+    if (tasks.length === 0) {
+      list.innerHTML = "<div class=\"empty\">Aucune activité ✨</div>";
+      return;
+    }
+
+    const priorityLabel = {
+      high: '<span class="dot high"></span>Élevée',
+      medium: '<span class="dot medium"></span>Moyenne',
+      low: '<span class="dot low"></span>Faible'
+    };
+
+    tasks.forEach(task => {
+      const li = document.createElement('li');
+      if (task.done) li.classList.add('done');
+
+      let timeHtml = task.time ? `<span class="time-badge">🕐 ${task.time}</span>` : `<span class="time-badge no-time">--:--</span>`;
+
+      li.innerHTML = `
+        <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask(${task.id})">
+        ${timeHtml}
+        <span class="task-text">${escapeHtml(task.text)}</span>
+        <span class="priority ${task.priority}">${priorityLabel[task.priority]}</span>
+        <button class="delete-btn" onclick="deleteTask(${task.id})">🗑️</button>
+      `;
+      list.appendChild(li);
+    });
+  }
+
+  function renderStats() {
+    const tasks = allData[currentDate] || [];
+    const total = tasks.length;
+    const done = tasks.filter(t => t.done).length;
+    document.getElementById('stats').textContent = `Total : ${total} | Terminées : ${done} | Restantes : ${total - done}`;
+  }
+
+  function renderFuture() {
+    const container = document.getElementById('futureList');
+    const countBadge = document.getElementById('futureCount');
+    container.innerHTML = '';
+
+    const today = getTodayKey();
+    const futureKeys = Object.keys(allData).filter(key => key > today && allData[key] && allData[key].length > 0).sort();
+
+    let totalFuture = 0;
+    futureKeys.forEach(k => totalFuture += allData[k].length);
+    countBadge.textContent = totalFuture;
+
+    if (futureKeys.length === 0) {
+      container.innerHTML = `<div class="future-empty">Aucune activité future 📭</div>`;
+      return;
+    }
+
+    const priorityLabel = {
+      high: '<span class="dot high"></span>Élevée',
+      medium: '<span class="dot medium"></span>Moyenne',
+      low: '<span class="dot low"></span>Faible'
+    };
+
+    futureKeys.forEach(key => {
+      const tasks = sortByTime(allData[key]);
+      const d = new Date(key + 'T00:00:00');
+      const label = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+
+      const group = document.createElement('div');
+      group.className = 'future-day-group';
+
+      const header = document.createElement('div');
+      header.className = 'future-day-header';
+      header.innerHTML = `<span>📅 ${label} (${tasks.length})</span><button class="goto-btn" onclick="jumpToDate('${key}')">Ouvrir →</button>`;
+      group.appendChild(header);
+
+      tasks.forEach(task => {
+        const taskEl = document.createElement('div');
+        taskEl.className = 'future-task';
+        const timeStr = task.time || '--:--';
+        const doneStyle = task.done ? 'style="opacity:0.6;text-decoration:line-through"' : '';
+        taskEl.innerHTML = `
+          <span class="ft-time">🕐 ${timeStr}</span>
+          <span class="ft-text" ${doneStyle}>${escapeHtml(task.text)}</span>
+          <span class="ft-prio ${task.priority}">${priorityLabel[task.priority]}</span>
+        `;
+        group.appendChild(taskEl);
+      });
+
+      container.appendChild(group);
+    });
+  }
+
+  function jumpToDate(key) {
+    currentDate = key;
+    if (!allData[currentDate]) allData[currentDate] = [];
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderDaysList() {
+    const container = document.getElementById('daysList');
+    container.innerHTML = '';
+    const days = [];
+    for (let i = -2; i <= 7; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() + i);
+      days.push(getDateKey(d));
+    }
+    days.forEach(key => {
+      const chip = document.createElement('span');
+      chip.className = 'day-chip' + (key === currentDate ? ' active' : '');
+      const d = new Date(key + 'T00:00:00');
+      const label = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+      const count = (allData[key] || []).length;
+      const isFuture = key > getTodayKey();
+      const prefix = isFuture ? '🔮 ' : '';
+      chip.textContent = prefix + label + (count > 0 ? ` (${count})` : '');
+      chip.onclick = () => { currentDate = key; if(!allData[currentDate]) allData[currentDate]=[]; render(); };
+      container.appendChild(chip);
+    });
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function exportData() {
+    const dataStr = JSON.stringify(allData, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sauvegarde-activites-${getTodayKey()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (typeof imported !== 'object' || Array.isArray(imported)) throw new Error('Format invalide');
+        const confirmMerge = confirm("OK = Fusionner\nAnnuler = Remplacer tout");
+        if (confirmMerge) {
+          Object.keys(imported).forEach(key => {
+            if (!allData[key]) allData[key] = [];
+            allData[key] = allData[key].concat(imported[key]);
+          });
+        } else {
+          allData = imported;
+        }
+        saveData(); render();
+        alert('✅ Données importées avec succès');
+      } catch(err) { alert('❌ Erreur : ' + err.message); }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  window.onload = function() { loadData(); render(); };
+</script>
+</body>
+</html>
